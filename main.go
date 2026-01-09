@@ -2,21 +2,26 @@ package main
 
 import (
 	"fmt"
-	"log"
 	"math/rand"
-	"os"
+	"strconv"
 	"sync"
 	"time"
 )
 
-type Bay struct {
-	id string
+func generateBays(n int) []string {
+	var bays []string
+
+	for i := 0; i < n; i++ {
+		bays = append(bays, "Bay "+strconv.Itoa(i))
+	}
+
+	return bays
 }
 
-func processVehicle(v Vehicle) error {
+func processVehicle(v Vehicle, bay string) error {
 	// fmt.Printf("Processing vehicle: %+v\n", v)
 	r := rand.Float64() * 10
-	err := v.load(r)
+	err := v.load(r, bay)
 	if err != nil {
 		return err
 	}
@@ -25,26 +30,32 @@ func processVehicle(v Vehicle) error {
 
 func processFleet(vehicles []Vehicle, num_bay int) {
 	var wg sync.WaitGroup
-	bays := make(chan struct{}, num_bay)
+	bays := make(chan string, num_bay)
+	for _, b := range generateBays(num_bay) {
+		bays <- b
+		// defer close(bays)
+	}
 
 	fmt.Printf("Processing fleets using %d bay(s)....\n", num_bay)
 
 	for _, v := range vehicles {
-		wg.Add(1) // number of concurrent processes to run
-		bays <- struct{}{}
+		wg.Add(1)
 
 		go func(v Vehicle) {
+			bay := <-bays
 			defer wg.Done()
-			defer func() { <-bays }()
+			defer func() { bays <- bay }()
 
-			err := processVehicle(v)
+			err := processVehicle(v, bay)
 			if err != nil {
-				log.Fatal(err)
-				os.Exit(1)
+				// log.Fatal(err)
+				// os.Exit(1)
+				fmt.Printf("Error @ %v: %v\n", v, err)
 			}
 			// fmt.Printf("Processing %+v\n", v)
 
 		}(v)
+		// defer close(bays)
 	}
 
 	wg.Wait()
