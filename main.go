@@ -36,7 +36,7 @@ func processFleet(vehicles []Vehicle, num_bay int) {
 		// defer close(bays)
 	}
 
-	fmt.Printf("Processing fleets using %d bay(s)....\n", num_bay)
+	fmt.Printf("=====================> Processing fleets using %d bay(s).... <=====================\n\n", num_bay)
 
 	for _, v := range vehicles {
 		wg.Add(1)
@@ -45,7 +45,7 @@ func processFleet(vehicles []Vehicle, num_bay int) {
 			bay := <-bays
 			defer wg.Done()
 			defer func() { bays <- bay }()
-
+			fmt.Printf("Docking %v @ %s =====================>\n", v, bay)
 			err := processVehicle(v, bay)
 			if err != nil {
 				// log.Fatal(err)
@@ -53,6 +53,7 @@ func processFleet(vehicles []Vehicle, num_bay int) {
 				fmt.Printf("Error @ %v: %v\n", v, err)
 			}
 			// fmt.Printf("Processing %+v\n", v)
+			fmt.Printf("Completed %v @ %s=====================>\n\n", v, bay)
 
 		}(v)
 		// defer close(bays)
@@ -80,9 +81,6 @@ func main() {
 		&Car{id: "Car-4", capacity: 1.5},
 	}
 
-	processFleet(vehicles, 5)
-	// c1 := &Car("carr", 0.0, 2.0)
-	// c1.load(3.5)
-	// fmt.Printf("car: %+v", c1)
+	processFleet(vehicles, 3)
 
 }
